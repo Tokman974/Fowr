@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manga Protocol - Sync</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- STYLE CSS --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            background-color: #05000a;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* --- ÉCRAN D'ACCUEIL --- */
+        #intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            background: radial-gradient(circle, #100b29 0%, #05000a 100%);
+            transition: opacity 0.5s ease, visibility 0.5s ease; 
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .headphones-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 25px;
+            opacity: 0.8;
+            animation: pulse 2s infinite alternate;
+        }
+
+        .headphones-svg {
+            width: 50px;
+            height: 50px;
+            stroke: #6050DC; 
+            filter: drop-shadow(0 0 8px #6050DC);
+            margin-bottom: 10px;
+        }
+
+        .headphones-text {
+            color: #6050DC;
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: 0 0 5px #6050DC;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.7; }
+            100% { transform: scale(1.05); opacity: 1; filter: drop-shadow(0 0 12px #6050DC); }
+        }
+
+        #intro-text {
+            color: #6050DC;
+            font-size: 1rem;
+            margin-bottom: 30px;
+            letter-spacing: 4px;
+            text-shadow: 0 0 10px rgba(96, 80, 220, 0.8);
+            text-align: center;
+            transition: color 0.3s;
+        }
+
+        #start-btn {
+            position: relative;
+            padding: 20px 40px;
+            background-color: transparent;
+            border: 2px solid #6050DC;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(96, 80, 220, 0.3), inset 0 0 10px rgba(96, 80, 220, 0.2);
+            border-radius: 5px;
+            touch-action: none; 
+            -webkit-touch-callout: none;
+            transition: transform 0.1s, box-shadow 0.3s;
+        }
+
+        #btn-text {
+            position: relative;
+            z-index: 2;
+            color: #6050DC;
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: color 0.3s;
+            pointer-events: none;
+        }
+
+        #progress-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 0%;
+            background-color: #6050DC;
+            z-index: 1;
+            transition: width 0.3s ease-out; 
+            pointer-events: none;
+        }
+
+        #start-btn.charging {
+            transform: scale(0.95);
+            box-shadow: 0 0 30px #6050DC, inset 0 0 20px #6050DC;
+        }
+
+        #start-btn.charging #btn-text {
+            color: #000;
+        }
+
+        #start-btn.charging #progress-fill {
+            width: 100%;
+            transition: width 1.5s linear; 
+        }
+
+        #start-btn.ready {
+            box-shadow: 0 0 50px #6050DC, inset 0 0 30px #6050DC;
+            transform: scale(1.05); 
+        }
+        
+        #start-btn.ready #btn-text {
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        /* --- CONTENEUR MANGA --- */
+        #manga-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            display: none;
+            position: relative;
+            z-index: 10;
+            background-color: #000;
+            padding-bottom: 120px;
+        }
+
+        /* Style pour assembler les morceaux de manga sans coupure */
+        .manga-slice {
+            width: 100%;
+            height: auto;
+            display: block;
+            margin: 0;
+            padding: 0;
+            border: none;
+        }
+
+        /* --- BOUTON AUDIO PNG FLOTTANT --- */
+        #audio-control-btn {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: none;
+            z-index: 110;
+            outline: none;
+            transition: transform 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #btn-icon {
+            width: 65px;
+            height: auto;
+            display: block;
+            filter: drop-shadow(0px 0px 8px rgba(96, 80, 220, 0.5));
+        }
+
+        #audio-control-btn:hover {
+            transform: translateX(-50%) scale(1.08);
+        }
+
+        #audio-control-btn:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+
+        .show-manga { display: block !important; }
+        .show-btn { display: block !important; }
+        .fade-out { opacity: 0; visibility: hidden; }
+        .hide-completely { display: none !important; } 
+
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen">
+        <div class="headphones-container">
+            <svg class="headphones-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+                <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+            </svg>
+            <span class="headphones-text">Casque recommandé</span>
+        </div>
+
+        <h1 id="intro-text">AUDIO SYNC REQUIRED</h1>
+        
+        <div id="start-btn">
+            <div id="progress-fill"></div>
+            <span id="btn-text">Maintenir</span>
+        </div>
+    </div>
+
+    <div id="manga-container">
+        <img class="manga-slice" src="manga1.png" alt="Manga Haut">
+
+        <video class="manga-slice" src="barriere.mp4" autoplay loop muted playsinline></video>
+        <img class="manga-slice" src="manga2.png" alt="Manga Bas">
+        
+
+    </div>
+
+    <button id="audio-control-btn" title="Espace pour Play/Pause">
+        <img id="btn-icon" src="pause.png" alt="Pause">
+    </button>
+
+    <audio id="bg-music" src="Venom.wav" loop playsinline preload="auto"></audio>
+
+    <script>
+        const music = document.getElementById('bg-music');
+        const introScreen = document.getElementById('intro-screen');
+        const mangaContainer = document.getElementById('manga-container');
+        const audioBtn = document.getElementById('audio-control-btn');
+        const btnIcon = document.getElementById('btn-icon');
+        const startBtn = document.getElementById('start-btn');
+        const introText = document.getElementById('intro-text');
+        const btnText = document.getElementById('btn-text');
+
+        function toggleAudio() {
+            if (music.paused) {
+                music.play();
+                btnIcon.src = "pause.png";
+                btnIcon.alt = "Pause";
+            } else {
+                music.pause();
+                btnIcon.src = "play.png";
+                btnIcon.alt = "Play";
+            }
+        }
+
+        audioBtn.addEventListener('click', toggleAudio);
+
+        // --- CORRECTIF IPHONE ---
+        let audioUnlocked = false;
+        startBtn.addEventListener('touchstart', () => {
+            if (!audioUnlocked) {
+                music.play().then(() => {
+                    music.pause(); 
+                    audioUnlocked = true;
+                }).catch(err => console.log("iPhone unlock fail :", err));
+            }
+        }, { passive: true });
+
+        // --- LOGIQUE DE MAINTIEN ---
+        let chargeTimer;
+        const chargeDuration = 1500;
+        let isCharged = false;
+
+        function startCharge(e) {
+            if (isCharged) return;
+            
+            startBtn.setPointerCapture(e.pointerId);
+            startBtn.classList.add('charging');
+            introText.innerText = "INITIALIZING...";
+            btnText.innerText = "Chargement...";
+
+            chargeTimer = setTimeout(() => {
+                isCharged = true;
+                introText.innerText = "SYNC COMPLETE";
+                introText.style.color = "#fff";
+                btnText.innerText = "RELÂCHEZ !";
+                startBtn.classList.add('ready'); 
+            }, chargeDuration);
+        }
+
+        function stopCharge(e) {
+            startBtn.releasePointerCapture(e.pointerId);
+
+            if (isCharged) {
+                music.play().catch(err => console.log("Play error :", err));
+                
+                mangaContainer.classList.add('show-manga');
+                audioBtn.classList.add('show-btn');
+                
+                introScreen.classList.add('fade-out');
+                setTimeout(() => {
+                    introScreen.classList.add('hide-completely');
+                }, 600);
+                
+            } else {
+                clearTimeout(chargeTimer);
+                startBtn.classList.remove('charging');
+                startBtn.classList.remove('ready');
+                introText.innerText = "AUDIO SYNC REQUIRED";
+                btnText.innerText = "Maintenir";
+                introText.style.color = "#6050DC";
+            }
+        }
+
+        startBtn.addEventListener('pointerdown', startCharge);
+        startBtn.addEventListener('pointerup', stopCharge);
+        startBtn.addEventListener('pointercancel', stopCharge);
+    </script>
+</body>
+</html>
